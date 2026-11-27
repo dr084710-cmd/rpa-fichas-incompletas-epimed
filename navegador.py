@@ -21,7 +21,7 @@ def _criar_navegador(pw, pasta: Optional[Path] = None) -> tuple[Browser, Browser
         "--disable-backgrounding-occluded-windows",
         "--dns-prefetch-disable",
     ]
-    browser = pw.chromium.launch(headless=True, args=launch_args)
+    browser = pw.chromium.launch(headless=config.HEADLESS, args=launch_args)
     context = browser.new_context(
         viewport={"width": 1920, "height": 1080},
         accept_downloads=True,

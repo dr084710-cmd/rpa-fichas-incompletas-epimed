@@ -1,11 +1,21 @@
 import os
 from pathlib import Path
 
+
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
+
 # ══════════════════════════════════════════════════════════════
 # CREDENCIAIS E PASTAS (Lidas via GitHub Secrets / Variáveis de Ambiente)
 # ══════════════════════════════════════════════════════════════
 LOGIN_EMAIL: str = os.environ.get("EPIMED_EMAIL", "")
 LOGIN_SENHA: str = os.environ.get("EPIMED_SENHA", "")
+
+#Modo de tela 
+HEADLESS: bool = os.environ.get("HEADLESS", "true").strip().lower() != "false"
 
 PASTA_DOWNLOADS: Path = Path(os.environ.get("USERPROFILE") or Path.home()) / "Downloads"
 PASTA_GLOBAL:    Path = PASTA_DOWNLOADS / "Relatorios_Globais"
@@ -70,13 +80,9 @@ HOSPITAIS: dict = {
              "menu": '//*[@id="ctl00_WebMasterMenu"]/ul/li[8]/a',
              "submenu": "//a[@href='/AppExport/Export.aspx']"},
             {"tipo": "neo_ped", "visao": "ui-id-3", "nome": "Neo.HCFMUSP",
-             "click_id": "ctl00_ctl00_SubMenu_lnkNeonateGlobalAdmission",
-             "abrir_menu": [
-                 '//*[@id="ctl00_WebMasterMenu"]/ul/li[6]/a',
-                 '//*[@id="ctl00_WebMasterMenu:submenu:31"]/li[1]/a',
-             ]},
+             "url": URL_EXPORT_NEO, "timeout": 300},
             {"tipo": "neo_ped", "nome": "Ped.HCFMUSP",
-             "click_id": "ctl00_ctl00_SubMenu_lnkPediatricGlobalAdmission"},
+             "url": URL_EXPORT_PED, "timeout": 300},
         ],
     },
     "Rede SES RJ": {
