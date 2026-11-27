@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+*.log
+credenciais_epimed.json
+Relatorios_Globais/
+.env
