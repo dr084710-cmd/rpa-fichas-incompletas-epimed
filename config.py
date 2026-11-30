@@ -82,11 +82,11 @@ HOSPITAIS: dict = {
         "etapas": [
             {"tipo": "principal", "visao": "ui-id-2", "nome": "UTI_GERAL.HCFMUSP",
              "menu": '//*[@id="ctl00_WebMasterMenu"]/ul/li[8]/a',
-             "submenu": "//a[@href='/AppExport/Export.aspx']"},
+             "submenu": "//a[@href='/AppExport/Export.aspx']", "timeout": 600},
             {"tipo": "neo_ped", "visao": "ui-id-3", "nome": "Neo.HCFMUSP",
-             "url": URL_EXPORT_NEO, "timeout": 300},
+             "url": URL_EXPORT_NEO, "timeout": 600},
             {"tipo": "neo_ped", "nome": "Ped.HCFMUSP",
-             "url": URL_EXPORT_PED, "timeout": 300},
+             "url": URL_EXPORT_PED, "timeout": 600},
         ],
     },
     "Rede SES RJ": {

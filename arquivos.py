@@ -131,6 +131,8 @@ def limpar_pasta(pasta: Path) -> int:
             try:
                 f.unlink()
                 n += 1
+            except PermissionError:
+                log.debug(f"  ⏭ arquivo em uso (ignorado): {f.name}")
             except Exception as e:
                 log.warning(f"  ⚠ não apaguei {f.name}: {e}")
     if n:

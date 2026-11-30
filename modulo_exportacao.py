@@ -17,7 +17,7 @@ def _clicar_e_baixar_com_retry_erro(
     acao_clique,
     timeout: int,
     max_tentativas_clique: int = 3,
-    timeout_erro_rapido: int = 30,
+    timeout_erro_rapido: int = 600,
 ) -> Optional[Path]:
     for tentativa in range(1, max_tentativas_clique + 1):
         timeout_tentativa = timeout if tentativa == max_tentativas_clique else min(timeout, timeout_erro_rapido)
