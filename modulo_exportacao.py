@@ -8,11 +8,65 @@ from estado import log
 from navegador import Nav, trocar_visao, _reentrar
 from arquivos import baixar_e_renomear
 
+
+URL_ERRO_TABULAR = "https://dashboard.epimedmonitor.com/Error.htm?aspxerrorpath=/AppTabular/TabularViewer.aspx"
+
+def _clicar_e_baixar_com_retry_erro(
+    nav: Nav,
+    nome_etapa: str,
+    acao_clique,
+    timeout: int,
+    max_tentativas_clique: int = 3,
+    timeout_erro_rapido: int = 30,
+) -> Optional[Path]:
+    for tentativa in range(1, max_tentativas_clique + 1):
+        timeout_tentativa = timeout if tentativa == max_tentativas_clique else min(timeout, timeout_erro_rapido)
+        resultado = baixar_e_renomear(nav, nome_etapa, acao_clique, timeout=timeout_tentativa)
+        if resultado:
+            return resultado
+
+        url_atual = ""
+        try:
+            url_atual = nav.page.url or ""
+        except Exception:
+            pass
+
+        if URL_ERRO_TABULAR in url_atual or "Error.htm" in url_atual:
+            log.warning(
+                f"  ⚠ redirecionou para página de erro ({url_atual}) ao exportar "
+                f"[tentativa {tentativa}/{max_tentativas_clique}]"
+            )
+            if tentativa < max_tentativas_clique:
+                try:
+                    log.info("  ↻ dando refresh na página de erro...")
+                    nav.page.reload(wait_until="domcontentloaded", timeout=20000)
+                    nav.esperar_loading(extra=0.5)
+                except Exception:
+                    pass
+
+                try:
+                    url_apos_reload = nav.page.url or ""
+                    if URL_ERRO_TABULAR in url_apos_reload or "Error.htm" in url_apos_reload:
+                        log.info("  ↩ voltando para a tela anterior após erro...")
+                        nav.page.go_back(wait_until="domcontentloaded", timeout=20000)
+                        nav.esperar_loading(extra=1.0)
+                except Exception:
+                    pass
+
+                time.sleep(1.5)
+                continue
+
+        return None
+
+    return None
+
 def exportar_principal(nav: Nav, pasta: Path, etapa: dict, config_hosp: dict = None) -> Optional[Path]:
-    timeout_base = etapa.get("timeout", config.TIMEOUT_DOWNLOAD)
+    timeout_base = max(etapa.get("timeout", config.TIMEOUT_DOWNLOAD), config.TIMEOUT_DOWNLOAD)
+    incremento = getattr(config, "INCREMENTO_TIMEOUT_EXP", 240)
 
     for t in range(config.RETENTATIVAS_ETAPA):
-        timeout_atual = timeout_base + (t * 180) 
+        eh_ultima = (t == config.RETENTATIVAS_ETAPA - 1)
+        timeout_atual = timeout_base + (t * incremento) + (180 if eh_ultima else 0)
         try:
             trocar_visao(nav, etapa["visao"])
             nav.esperar_loading()
@@ -25,10 +79,12 @@ def exportar_principal(nav: Nav, pasta: Path, etapa: dict, config_hosp: dict = N
             if t > 0:
                 log.info(f"  ⏳ limite de espera estendido para: {timeout_atual}s")
                 
-            resultado = baixar_e_renomear(
-                nav, etapa["nome"],
+            resultado = _clicar_e_baixar_com_retry_erro(
+                nav,
+                etapa["nome"],
                 lambda: nav.click_id("ctl00_ctl00_BodyContent_BodyContent_btnExportar"),
-                timeout=timeout_atual
+                timeout=timeout_atual,
+                max_tentativas_clique=3,
             )
             if resultado:
                 return resultado
@@ -131,11 +187,13 @@ def _preencher_datas_neo_ped(nav: Nav, etapa: dict) -> bool:
     return True
 
 def exportar_neo_ped(nav: Nav, pasta: Path, etapa: dict, config_hosp: dict = None) -> Optional[Path]:
-    timeout_base = etapa.get("timeout", config.TIMEOUT_DOWNLOAD)
+    timeout_base = max(etapa.get("timeout", config.TIMEOUT_DOWNLOAD), config.TIMEOUT_DOWNLOAD)
+    incremento = getattr(config, "INCREMENTO_TIMEOUT_EXP", 240)
 
     for t in range(config.RETENTATIVAS_ETAPA):
-        timeout_atual = timeout_base + (t * 180)
-        limite_global = timeout_atual + 120 
+        eh_ultima = (t == config.RETENTATIVAS_ETAPA - 1)
+        timeout_atual = timeout_base + (t * incremento) + (180 if eh_ultima else 0)
+        limite_global = timeout_atual + 240 
         inicio_tentativa = time.time()
         try:
             log.info(f"  ▷ neo_ped tentativa {t+1}/{config.RETENTATIVAS_ETAPA}: {etapa['nome']}")
@@ -159,10 +217,12 @@ def exportar_neo_ped(nav: Nav, pasta: Path, etapa: dict, config_hosp: dict = Non
                 log.info(f"  ⏳ limite de espera estendido para: {timeout_atual}s")
 
             log.info(f"  ▶ clicando Executar")
-            resultado = baixar_e_renomear(
-                nav, etapa["nome"],
+            resultado = _clicar_e_baixar_com_retry_erro(
+                nav,
+                etapa["nome"],
                 lambda: nav.click_id("btnAsyncPostBackExecutar"),
-                timeout=timeout_atual
+                timeout=timeout_atual,
+                max_tentativas_clique=3,
             )
             if resultado:
                 log.info(f"  ✓ {etapa['nome']} em {time.time()-inicio_tentativa:.0f}s")
@@ -199,10 +259,12 @@ def exportar_neo_ped(nav: Nav, pasta: Path, etapa: dict, config_hosp: dict = Non
     return None
 
 def executar_dispositivos(nav: Nav, pasta: Path, etapa: dict, config_hosp: dict = None) -> Optional[Path]:
-    timeout_base = etapa.get("timeout", config.TIMEOUT_DOWNLOAD)
+    timeout_base = max(etapa.get("timeout", config.TIMEOUT_DOWNLOAD), config.TIMEOUT_DOWNLOAD)
+    incremento = getattr(config, "INCREMENTO_TIMEOUT_EXP", 240)
 
     for t in range(config.RETENTATIVAS_ETAPA):
-        timeout_atual = timeout_base + (t * 180) 
+        eh_ultima = (t == config.RETENTATIVAS_ETAPA - 1)
+        timeout_atual = timeout_base + (t * incremento) + (180 if eh_ultima else 0)
         try:
             # 1. Clica no menu principal da aba
             nav.click_xpath(etapa["menu"])
@@ -233,10 +295,12 @@ def executar_dispositivos(nav: Nav, pasta: Path, etapa: dict, config_hosp: dict 
                 log.info(f"  ⏳ limite de espera estendido para: {timeout_atual}s")
                 
             # 6. Executa o clique de forma robusta utilizando JavaScript caso o elemento esteja oculto por overlay
-            resultado = baixar_e_renomear(
-                nav, etapa["nome"],
+            resultado = _clicar_e_baixar_com_retry_erro(
+                nav,
+                etapa["nome"],
                 lambda: nav.page.locator("#ctl00_ctl00_BodyContent_BodyContent_btnExportar").evaluate("e => e.click()"),
-                timeout=timeout_atual
+                timeout=timeout_atual,
+                max_tentativas_clique=3,
             )
             if resultado:
                 return resultado

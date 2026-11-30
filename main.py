@@ -55,15 +55,30 @@ def _resolver_hospitais() -> list[str]:
 
 
 def main() -> int:
-    data_inicio, data_fim, nome_arquivo = _calcular_periodo()
+    em_github_actions = os.environ.get("GITHUB_ACTIONS", "").strip().lower() == "true"
+
+    if em_github_actions:
+        data_inicio, data_fim, nome_arquivo = _calcular_periodo()
+        hospitais_escolhidos = _resolver_hospitais()
+        modo_selecionado = os.environ.get("MODO_EXECUCAO", "tudo").strip().lower()
+        config.HEADLESS = True
+    else:
+        import interface_local
+        filtros = interface_local.selecionar_periodo_e_hospitais()
+        config.LOGIN_EMAIL = filtros.get("email", config.LOGIN_EMAIL)
+        config.LOGIN_SENHA = filtros.get("senha", config.LOGIN_SENHA)
+        data_inicio = filtros.get("data_inicio")
+        data_fim = filtros.get("data_fim")
+        nome_arquivo = filtros.get("nome_arquivo")
+        hospitais_escolhidos = filtros.get("hospitais")
+        modo_selecionado = filtros.get("modo")
+        config.HEADLESS = False
+
     estado.PERIODO = estado.PeriodoExecucao(
         data_inicio=data_inicio,
         data_fim=data_fim,
         nome_arquivo=nome_arquivo,
     )
-
-    hospitais_escolhidos = _resolver_hospitais()
-    modo_selecionado = os.environ.get("MODO_EXECUCAO", "tudo").strip().lower()
 
     if not config.LOGIN_EMAIL or not config.LOGIN_SENHA:
         log.error("❌ Credenciais ausentes! Configure os Secrets EPIMED_EMAIL e EPIMED_SENHA no GitHub.")

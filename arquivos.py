@@ -20,7 +20,7 @@ def snapshot_pasta(pasta: Path) -> set[str]:
         return set()
     return {f.name for f in pasta.iterdir() if f.is_file()}
 
-def _esperar_estabilizar(arquivo: Path, estavel_s: int = config.TIMEOUT_ESTAVEL, timeout_s: int = 120) -> bool:
+def _esperar_estabilizar(arquivo: Path,estavel_s: int = config.TIMEOUT_ESTAVEL,timeout_s: int = getattr(config, "TIMEOUT_ESTABILIZAR", 180),) -> bool:
     tam_anterior:   int   = -1
     inicio_estavel: float = time.time()
     fim = time.time() + timeout_s
@@ -97,7 +97,8 @@ def baixar_e_renomear(nav: Nav, nome_final: str, acao_clique, timeout: int = con
 
         download.save_as(str(destino))
 
-        if not _esperar_estabilizar(destino, estavel_s=3, timeout_s=60):
+        timeout_estab = max(timeout, getattr(config, "TIMEOUT_ESTABILIZAR", 180))
+        if not _esperar_estabilizar(destino, estavel_s=config.TIMEOUT_ESTAVEL, timeout_s=timeout_estab):
             log.warning(f"  ⚠ {nome_final}: não estabilizou após save_as")
             try: destino.unlink()
             except: pass

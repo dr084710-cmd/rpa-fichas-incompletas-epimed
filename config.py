@@ -15,7 +15,7 @@ LOGIN_EMAIL: str = os.environ.get("EPIMED_EMAIL", "")
 LOGIN_SENHA: str = os.environ.get("EPIMED_SENHA", "")
 
 #Modo de tela 
-HEADLESS: bool = os.environ.get("HEADLESS", "true").strip().lower() != "false"
+HEADLESS: bool = os.environ.get("HEADLESS", "false").strip().lower() != "false"
 
 PASTA_DOWNLOADS: Path = Path(os.environ.get("USERPROFILE") or Path.home()) / "Downloads"
 PASTA_GLOBAL:    Path = PASTA_DOWNLOADS / "Relatorios_Globais"
@@ -29,9 +29,13 @@ PASTA_SCREENSHOTS.mkdir(parents=True, exist_ok=True)
 # ══════════════════════════════════════════════════════════════
 TIMEOUT_ELEMENTO:  int = 40_000   
 TIMEOUT_PAGINA:    int = 300_000  
-TIMEOUT_DOWNLOAD:  int = 180      
-TIMEOUT_ESTAVEL:   int = 5        
-TIMEOUT_TRAVADO:   int = 40       
+     
+
+TIMEOUT_DOWNLOAD:       int = 300      # 5 min base para qualquer secretaria
+INCREMENTO_TIMEOUT_EXP: int = 240      # +4 min por retentativa
+TIMEOUT_ESTABILIZAR:    int = 180      # até 3 min para o arquivo terminar de gravar
+TIMEOUT_ESTAVEL:        int = 5        
+TIMEOUT_TRAVADO:        int = 40
 
 RETENTATIVAS_ETAPA:  int = 3   
 RETENTATIVAS_FINAL:  int = 4   
